@@ -1,0 +1,57 @@
+version: 2.1
+
+jobs:
+  security_scans:
+    docker:
+      - image: cimg/python:3.11
+    steps:
+      - checkout
+      - run:
+          name: Trivy FS Scan
+          command: |
+            curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+            trivy fs --severity HIGH,CRITICAL .
+
+  build_and_push:
+    docker:
+      - image: cimg/aws:2023.05
+    steps:
+      - checkout
+      - setup_remote_docker
+      - run:
+          name: Build and Push Images
+          command: |
+            aws ecr get-login-password --region ap-south-1 | docker login --username AWS --password-stdin $ECR_REGISTRY
+            docker build -t $ECR_REGISTRY/secureshop-backend:$CIRCLE_SHA1 ./backend
+            docker push $ECR_REGISTRY/secureshop-backend:$CIRCLE_SHA1
+            docker build -t $ECR_REGISTRY/secureshop-frontend:$CIRCLE_SHA1 ./frontend
+            docker push $ECR_REGISTRY/secureshop-frontend:$CIRCLE_SHA1
+
+  deploy:
+    docker:
+      - image: cimg/base:stable
+    steps:
+      - checkout
+      - run:
+          name: Install Helm
+          command: |
+            curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+      - run:
+          name: Deploy to K8s
+          command: |
+            helm upgrade --install secureshop ./infra/helm/secureshop --set images.backend.tag=$CIRCLE_SHA1
+
+workflows:
+  version: 2
+  build_deploy:
+    jobs:
+      - security_scans
+      - build_and_push:
+          requires:
+            - security_scans
+      - deploy:
+          requires:
+            - build_and_push
+          filters:
+            branches:
+              only: main

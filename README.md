@@ -61,7 +61,7 @@ graph TD
 | **Cloud** | AWS (EKS, RDS, ECR, S3, Route53, WAF) |
 | **Orchestration** | Kubernetes, Helm v3 |
 | **Infrastructure** | Terraform |
-| **CI/CD** | GitHub Actions, ArgoCD (GitOps) |
+| **CI/CD** | GitHub Actions, Jenkins, GitLab CI, CircleCI, ArgoCD (GitOps) |
 | **Security** | Trivy, Gitleaks, SonarQube, RBAC, NetworkPolicies |
 | **Monitoring** | Prometheus, Grafana, Loki |
 | **Backend** | FastAPI (Python 3.11), SQLAlchemy |
@@ -92,7 +92,10 @@ make k8s-apply
 ## 📁 Repository Structure
 ```text
 .
-├── .github/workflows/    # CI/CD pipelines (GitHub Actions)
+├── .github/workflows/    # GitHub Actions pipelines
+├── .gitlab-ci.yml        # GitLab CI configuration
+├── .circleci/            # CircleCI configuration
+├── Jenkinsfile           # Jenkins Declarative Pipeline
 ├── backend/               # FastAPI Application (Production Dockerfile)
 ├── frontend/              # Next.js Application (Production Dockerfile)
 ├── infra/

@@ -1,0 +1,55 @@
+variables:
+  DOCKER_DRIVER: overlay2
+  ECR_REGISTRY: $ECR_REGISTRY
+  APP_NAME: secureshop
+
+stages:
+  - scan
+  - build
+  - test
+  - deploy
+
+gitleaks_scan:
+  stage: scan
+  image: 
+    name: zricethezav/gitleaks:latest
+    entrypoint: [""]
+  script:
+    - gitleaks detect --source . --verbose
+
+trivy_fs_scan:
+  stage: scan
+  image: 
+    name: aquasec/trivy:latest
+    entrypoint: [""]
+  script:
+    - trivy fs --severity HIGH,CRITICAL .
+
+build_backend:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  script:
+    - docker login -u AWS -p $(aws ecr get-login-password --region ap-south-1) $ECR_REGISTRY
+    - docker build -t $ECR_REGISTRY/$APP_NAME-backend:$CI_COMMIT_SHORT_SHA ./backend
+    - docker push $ECR_REGISTRY/$APP_NAME-backend:$CI_COMMIT_SHORT_SHA
+
+build_frontend:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  script:
+    - docker login -u AWS -p $(aws ecr get-login-password --region ap-south-1) $ECR_REGISTRY
+    - docker build -t $ECR_REGISTRY/$APP_NAME-frontend:$CI_COMMIT_SHORT_SHA ./frontend
+    - docker push $ECR_REGISTRY/$APP_NAME-frontend:$CI_COMMIT_SHORT_SHA
+
+deploy_production:
+  stage: deploy
+  image: alpine/helm:latest
+  script:
+    - helm upgrade --install $APP_NAME ./infra/helm/secureshop --namespace production --set images.backend.tag=$CI_COMMIT_SHORT_SHA
+  when: manual
+  only:
+    - main
