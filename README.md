@@ -1,112 +1,130 @@
-# 🛒 SecureShop: Modern 3-Tier E-Commerce Platform
+# 🛒 SecureShop: Enterprise 3-Tier E-Commerce Software Delivery Platform
 
-**SecureShop** is a high-performance, 3-tier e-commerce application built with Next.js 16, FastAPI, and PostgreSQL. It features a modern, responsive user interface and a robust asynchronous backend API.
+[![DevSecOps Pipeline](https://github.com/bittush8789/3-tier-ecommerce-platform/actions/workflows/devsecops.yml/badge.svg)](https://github.com/bittush8789/3-tier-ecommerce-platform/actions/workflows/devsecops.yml)
+[![Kubernetes](https://img.shields.io/badge/kubernetes-%23326ce5.svg?style=flat&logo=kubernetes&logoColor=white)](https://kubernetes.io/)
+[![AWS](https://img.shields.io/badge/AWS-%23FF9900.svg?style=flat&logo=amazon-aws&logoColor=white)](https://aws.amazon.com/)
+[![Terraform](https://img.shields.io/badge/terraform-%235835CC.svg?style=flat&logo=terraform&logoColor=white)](https://www.terraform.io/)
 
----
-
-## ✨ Key Features
-
-- **🛍️ Full Shopping Experience**: Product browsing, shopping cart, and order management.
-- **🔐 Secure Authentication**: JWT-based authentication with protected frontend routes.
-- **🚀 High Performance**: Next.js 16 (App Router) for a lightning-fast frontend experience.
-- **⚙️ Async Backend**: FastAPI-powered backend for high-concurrency API performance.
-- **📂 State Management**: Centralized client-side state management for a seamless UX.
+**SecureShop** is an industry-standard, production-grade e-commerce platform architected for high availability, security, and scalability. This project demonstrates a complete Cloud Native transformation of a full-stack application.
 
 ---
 
-## 🏗️ Project Architecture
-
-SecureShop follows a classic 3-tier architecture, ensuring separation of concerns and scalability:
+## 🏗️ Enterprise Architecture
 
 ```mermaid
-graph LR
-    User([🌐 User Browser]) <--> Frontend[🖥️ Next.js Frontend]
-    Frontend <-->|REST API / JSON| Backend[⚙️ FastAPI Backend]
-    Backend <-->|SQL / ORM| DB[(📊 PostgreSQL DB)]
+graph TD
+    User([🌐 End User]) --> R53[🛡️ AWS Route53]
+    R53 --> CF[🚀 CloudFront CDN]
+    CF --> WAF[🛡️ AWS WAF]
+    WAF --> ALB[⚖️ AWS ALB Ingress]
     
-    subgraph "Presentation Layer"
-        Frontend
+    subgraph "AWS EKS Cluster (Private Subnet)"
+        ALB --> NGINX[🕸️ NGINX Ingress Controller]
+        NGINX --> FE_Svc[🖥️ Frontend Service]
+        FE_Svc --> FE_Pods[Frontend Pods x3]
+        
+        NGINX --> BE_Svc[⚙️ Backend Service]
+        BE_Svc --> BE_Pods[Backend API Pods x3]
+        
+        BE_Pods --> Redis[(💾 Elasticache Redis)]
+        BE_Pods --> RDS[(📊 Amazon RDS PostgreSQL)]
     end
     
-    subgraph "Application Layer"
-        Backend
-    end
-    
-    subgraph "Data Layer"
-        DB
+    subgraph "DevOps & Observability"
+        GH[🐙 GitHub] --> GHA[🚀 GitHub Actions]
+        GHA --> ECR[📦 Amazon ECR]
+        GHA --> Sonar[🔍 SonarQube]
+        
+        Argo[♾️ ArgoCD] -->|Sync| EKS
+        Prom[📈 Prometheus] --> Grafana[📊 Grafana]
+        Loki[📜 Grafana Loki] --> Grafana
     end
 ```
 
-The architecture consists of:
-1.  **Presentation Layer**: Built with Next.js 16, providing a responsive and interactive user experience.
-2.  **Application Layer**: A high-performance FastAPI backend that processes business logic and security.
-3.  **Data Layer**: A persistent PostgreSQL database for reliable storage of products, users, and orders.
+---
+
+## 🌟 Key Features
+
+- **🚀 High Availability**: Multi-AZ AWS EKS deployment with 3+ replicas per service.
+- **🛡️ DevSecOps Pipeline**: Automated Gitleaks, Trivy, and SonarQube scanning.
+- **🏗️ Infrastructure as Code**: Full VPC, EKS, RDS, and Redis provisioning via Terraform.
+- **♾️ GitOps Delivery**: ArgoCD integration for automated K8s state synchronization.
+- **📉 Auto-Scaling**: Horizontal Pod Autoscaler (HPA) based on CPU/Memory metrics.
+- **📈 Observability**: Pre-configured Prometheus & Grafana dashboards for cluster health.
 
 ---
 
 ## 🛠️ Tech Stack
 
-| Layer | Technology |
+| Domain | Technology |
 | :--- | :--- |
-| **Frontend** | Next.js 16, React 19, Tailwind CSS, Zustand, Framer Motion |
-| **Backend** | FastAPI (Python 3.11+), Pydantic v2, SQLAlchemy 2.0 |
-| **Database** | PostgreSQL 15 |
-| **Styling** | Tailwind CSS 4 |
+| **Cloud** | AWS (EKS, RDS, ECR, S3, Route53, WAF) |
+| **Orchestration** | Kubernetes, Helm v3 |
+| **Infrastructure** | Terraform |
+| **CI/CD** | GitHub Actions, ArgoCD (GitOps) |
+| **Security** | Trivy, Gitleaks, SonarQube, RBAC, NetworkPolicies |
+| **Monitoring** | Prometheus, Grafana, Loki |
+| **Backend** | FastAPI (Python 3.11), SQLAlchemy |
+| **Frontend** | Next.js 16 (App Router), Tailwind CSS |
 
 ---
 
-## 📁 Project Structure
+## 🚀 Quick Start
 
+### 1. Local Development
+```bash
+make dev
+```
+
+### 2. Infrastructure Provisioning
+```bash
+make tf-init
+make tf-apply
+```
+
+### 3. Kubernetes Deployment
+```bash
+make k8s-apply
+```
+
+---
+
+## 📁 Repository Structure
 ```text
 .
-├── backend/               # FastAPI Application source code
-├── frontend/              # Next.js 16 Frontend (App Router)
-├── database/              # DB init scripts and migrations
-├── docs/                  # Project documentation
-└── README.md
+├── .github/workflows/    # CI/CD pipelines (GitHub Actions)
+├── backend/               # FastAPI Application (Production Dockerfile)
+├── frontend/              # Next.js Application (Production Dockerfile)
+├── infra/
+│   ├── terraform/         # AWS Infrastructure as Code
+│   ├── kubernetes/        # K8s Manifests (Deployments, HPA, Ingress)
+│   ├── helm/              # Modular Helm charts
+│   ├── monitoring/        # Prometheus & Grafana configs
+│   └── argocd/            # ArgoCD Application definitions
+├── scripts/               # Automation scripts (Backup/Restore)
+├── docs/                  # Architecture & Interview documentation
+└── Makefile               # Automation entrypoint
 ```
 
 ---
 
-## 🚀 Getting Started
-
-### Prerequisites
-
-- **Node.js** 20+ & **npm** 10+
-- **Python** 3.11+
-- **PostgreSQL** 15+
-
-### 1. Backend Setup
-
-```bash
-cd backend
-python -m venv venv
-source venv/bin/activate  # or venv\Scripts\activate on Windows
-pip install -r requirements.txt
-python main.py
-```
-
-### 2. Frontend Setup
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
+## 🔒 Security Posture
+- **Non-Root Containers**: All services run as a restricted user.
+- **Read-Only Root Filesystem**: Prevents runtime malware injection.
+- **Network Isolation**: Strict NetworkPolicies limiting pod-to-pod communication.
+- **Automated Scanning**: Zero-tolerance policy for secrets in code and high-risk CVEs.
 
 ---
 
 ## 📄 License
-
 Distributed under the MIT License. See `LICENSE` for more information.
 
 ---
 
 ## 👨‍💻 Author
-
-**Bittu Sharma** - *Software Engineer*
+**Bittu Sharma** - *Software Engineer / DevOps Specialist*
 - GitHub: [@bittusharma](https://github.com/bittusharma)
 - LinkedIn: [Your Profile](https://linkedin.com/in/yourprofile)
 
 ---
-*Built with ❤️ to demonstrate modern full-stack development.*
+*Built with ❤️ to define the gold standard of Kubernetes deployments.*

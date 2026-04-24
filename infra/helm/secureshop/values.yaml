@@ -1,0 +1,44 @@
+replicaCount: 3
+
+images:
+  backend:
+    repository: bittush8789/secureshop-backend
+    tag: "latest"
+    pullPolicy: Always
+  frontend:
+    repository: bittush8789/secureshop-frontend
+    tag: "latest"
+    pullPolicy: Always
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: true
+  className: "nginx"
+  hosts:
+    - host: secureshop.com
+      paths:
+        - path: /
+          pathType: Prefix
+        - path: /api
+          pathType: Prefix
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 256Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+
+monitoring:
+  enabled: true
+  interval: 30s

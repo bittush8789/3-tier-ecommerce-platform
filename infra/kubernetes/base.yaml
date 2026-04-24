@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: secureshop
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: secureshop-config
+  namespace: secureshop
+data:
+  BACKEND_URL: "http://backend-service:8000"
+  POSTGRES_DB: "ecommerce"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: secureshop-secrets
+  namespace: secureshop
+type: Opaque
+data:
+  # Base64 encoded values for dev/demo purposes (Change for production)
+  JWT_SECRET: "ZGV2LXNlY3JldC1rZXk=" # dev-secret-key
+  DB_PASSWORD: "cGFzc3dvcmQ=" # password
